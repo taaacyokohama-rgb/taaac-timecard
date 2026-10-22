@@ -1228,7 +1228,8 @@ def add_staff():
 
     gc = get_sheets_client()
     if gc:
-        get_or_create_staff_sheet(gc, name)
+        now = datetime.now(JST)
+        get_or_create_staff_sheet(gc, name, int(wage), now.year, now.month)
 
     session["flash_msg"] = f"{name} さんを追加しました（時給¥{int(wage):,} / 交通費¥{int(transport):,}/日）"
     session["flash_type"] = "success"

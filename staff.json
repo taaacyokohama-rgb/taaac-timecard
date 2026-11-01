@@ -43,5 +43,45 @@
         "name": "佐久間由香",
         "wage": 1300,
         "transport": 554
+    },
+    "3e07b4c9": {
+        "name": "山田里奈",
+        "wage": 1500,
+        "transport": 0
+    },
+    "fcda95cd": {
+        "name": "白砂 慎吾",
+        "wage": 1500,
+        "transport": 0
+    },
+    "8b36510d": {
+        "name": "茉千",
+        "wage": 1500,
+        "transport": 0
+    },
+    "93da643a": {
+        "name": "辻彩花",
+        "wage": 1500,
+        "transport": 500
+    },
+    "bfe73d10": {
+        "name": "芹田香乃",
+        "wage": 1500,
+        "transport": 0
+    },
+    "f4e3f769": {
+        "name": "植松伸代",
+        "wage": 1300,
+        "transport": 0
+    },
+    "40b94b7c": {
+        "name": "上条俊彦",
+        "wage": 1500,
+        "transport": 0
+    },
+    "4d7c3c5a": {
+        "name": "土崎",
+        "wage": 2000,
+        "transport": 0
     }
 }

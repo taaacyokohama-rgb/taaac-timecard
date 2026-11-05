@@ -707,7 +707,7 @@ ADMIN_HTML = """
         </div>
         <a class="qr-btn" href="#" onclick="showQR('{{ sid }}', '{{ s.name }}')">QRコード表示</a>
         <button class="edit-btn" onclick="showEdit('{{ sid }}', '{{ s.name }}', {{ s.wage }}, {{ s.transport or 0 }})">編集</button>
-        <button class="profile-btn" onclick="showProfile('{{ sid }}', '{{ s.name }}', {{ s.wage }}, {{ s.transport or 0 }}, {{ s.age or 0 }}, '{{ s.address or '' }}', '{{ s.note or '' }}')">👤 プロフィール</button>
+        <button class="profile-btn" onclick="showProfile('{{ sid }}', {{ s|tojson }})">👤 プロフィール</button>
       </div>
       {% endfor %}
     </div>
@@ -1303,6 +1303,7 @@ def edit_staff():
     session["flash_type"] = "success"
     return redirect(url_for("admin"))
 
+@app.route("/admin/edit_profile", methods=["POST"])
 @app.route("/admin/edit_profile", methods=["POST"])
 def edit_profile():
     if not session.get("admin"):

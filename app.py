@@ -656,6 +656,15 @@ ADMIN_HTML = """
   .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
   .alert-success { background: #e8f7ee; color: #27ae60; }
   .alert-error { background: #fdecea; color: #e74c3c; }
+  .profile-btn { display: block; margin-top: 6px; padding: 6px 12px; background: #8e44ad; color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; text-align: center; width: 100%; }
+  .profile-modal-inner { background: white; border-radius: 16px; padding: 28px; max-width: 380px; width: 90%; max-height: 90vh; overflow-y: auto; }
+  .profile-modal-inner h3 { margin-bottom: 18px; font-size: 16px; }
+  .profile-modal-inner input, .profile-modal-inner textarea { width: 100%; padding: 10px 14px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; margin-bottom: 12px; box-sizing: border-box; }
+  .profile-modal-inner input:focus, .profile-modal-inner textarea:focus { border-color: #8e44ad; }
+  .profile-modal-inner textarea { resize: vertical; min-height: 70px; }
+  .profile-modal-inner label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+  .profile-save-btn { width: 100%; padding: 12px; background: #8e44ad; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 4px; }
+  .profile-cancel-btn { width: 100%; padding: 10px; background: #f5f5f5; color: #888; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -698,6 +707,7 @@ ADMIN_HTML = """
         </div>
         <a class="qr-btn" href="#" onclick="showQR('{{ sid }}', '{{ s.name }}')">QRコード表示</a>
         <button class="edit-btn" onclick="showEdit('{{ sid }}', '{{ s.name }}', {{ s.wage }}, {{ s.transport or 0 }})">編集</button>
+        <button class="profile-btn" onclick="showProfile('{{ sid }}', '{{ s.name }}', {{ s.wage }}, {{ s.transport or 0 }}, {{ s.age or 0 }}, '{{ s.address or '' }}', '{{ s.note or '' }}')">👤 プロフィール</button>
       </div>
       {% endfor %}
     </div>
@@ -869,6 +879,28 @@ ADMIN_HTML = """
   </div>
 </div>
 
+<!-- プロフィールモーダル -->
+<div class="modal" id="profileModal">
+  <div class="profile-modal-inner">
+    <h3>👤 <span id="profileTitle"></span></h3>
+    <form method="post" action="/admin/edit_profile">
+      <input type="hidden" name="staff_id" id="profileStaffId">
+      <label>時給（円）</label>
+      <input type="number" id="profileWage" name="wage" min="900" required>
+      <label>交通費/日（円）</label>
+      <input type="number" id="profileTransport" name="transport" min="0" value="0">
+      <label>年齢</label>
+      <input type="number" id="profileAge" name="age" min="0" max="99" placeholder="未設定">
+      <label>住所</label>
+      <input type="text" id="profileAddress" name="address" placeholder="未設定">
+      <label>備考</label>
+      <textarea id="profileNote" name="note" placeholder="未設定"></textarea>
+      <button type="submit" class="profile-save-btn">保存</button>
+    </form>
+    <button class="profile-cancel-btn" onclick="closeProfile()">閉じる</button>
+  </div>
+</div>
+
 <script>
 const BASE_URL = "{{ base_url }}";
 function showQR(sid, name) {
@@ -887,6 +919,17 @@ function showEdit(sid, name, wage, transport) {
   document.getElementById('editModal').classList.add('open');
 }
 function closeEdit() { document.getElementById('editModal').classList.remove('open'); }
+function showProfile(sid, name, wage, transport, age, address, note) {
+  document.getElementById('profileStaffId').value = sid;
+  document.getElementById('profileTitle').textContent = name + ' さん';
+  document.getElementById('profileWage').value = wage;
+  document.getElementById('profileTransport').value = transport;
+  document.getElementById('profileAge').value = age || '';
+  document.getElementById('profileAddress').value = address || '';
+  document.getElementById('profileNote').value = note || '';
+  document.getElementById('profileModal').classList.add('open');
+}
+function closeProfile() { document.getElementById('profileModal').classList.remove('open'); }
 function deleteStaff(sid, name) {
   if (confirm(name + ' さんを削除しますか？')) {
     fetch('/admin/delete_staff/' + sid, {method: 'POST'}).then(() => location.reload());
@@ -1257,6 +1300,36 @@ def edit_staff():
     save_staff(staff)
 
     session["flash_msg"] = f"{name} さんの情報を更新しました"
+    session["flash_type"] = "success"
+    return redirect(url_for("admin"))
+
+@app.route("/admin/edit_profile", methods=["POST"])
+def edit_profile():
+    if not session.get("admin"):
+        return redirect(url_for("admin_login"))
+
+    staff_id  = request.form.get("staff_id")
+    wage      = int(request.form.get("wage", "0"))
+    transport = int(request.form.get("transport", "0"))
+    age       = request.form.get("age", "").strip()
+    address   = request.form.get("address", "").strip()
+    note      = request.form.get("note", "").strip()
+
+    staff = load_staff()
+    if staff_id not in staff:
+        session["flash_msg"] = "スタッフが見つかりません"
+        session["flash_type"] = "error"
+        return redirect(url_for("admin"))
+
+    staff[staff_id]["wage"]      = wage
+    staff[staff_id]["transport"] = transport
+    staff[staff_id]["age"]       = int(age) if age.isdigit() else None
+    staff[staff_id]["address"]   = address
+    staff[staff_id]["note"]      = note
+    save_staff(staff)
+
+    name = staff[staff_id]["name"]
+    session["flash_msg"] = f"{name} さんのプロフィールを更新しました"
     session["flash_type"] = "success"
     return redirect(url_for("admin"))
 

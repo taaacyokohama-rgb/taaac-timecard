@@ -407,6 +407,13 @@ PUNCH_HTML = """
   .msg.success { background: #e8f7ee; color: #27ae60; }
   .msg.error { background: #fdecea; color: #e74c3c; }
   .mypage-link { display: block; margin-top: 18px; color: #3498db; font-size: 14px; text-decoration: none; }
+  .missed-section { margin-top: 24px; border-top: 1px solid #eee; padding-top: 20px; text-align: left; }
+  .missed-toggle { width: 100%; padding: 10px; background: #f0f0f0; color: #555; border: none; border-radius: 10px; font-size: 14px; cursor: pointer; text-align: center; }
+  .missed-form { display: none; margin-top: 14px; }
+  .missed-form.open { display: block; }
+  .missed-form label { font-size: 12px; color: #888; display: block; margin-bottom: 4px; margin-top: 10px; }
+  .missed-form input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+  .missed-submit { width: 100%; padding: 12px; background: #8e44ad; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 14px; }
   .shift-form { margin-bottom: 14px; text-align: left; }
   .shift-form label { font-size: 12px; color: #888; display: block; margin-bottom: 6px; }
   .shift-row { display: flex; gap: 8px; align-items: center; }
@@ -448,6 +455,29 @@ PUNCH_HTML = """
   </form>
   {% endif %}
   <a class="mypage-link" href="/mypage/{{ staff_id }}">📊 今月の実績を見る</a>
+
+  <div class="missed-section">
+    <button class="missed-toggle" onclick="toggleMissed()">＋ 打刻忘れを追加</button>
+    <div class="missed-form" id="missedForm">
+      {% if missed_message %}
+      <div class="msg {{ missed_msg_type }}" style="margin-bottom:10px;">{{ missed_message }}</div>
+      {% endif %}
+      <form method="post">
+        <input type="hidden" name="action" value="missed">
+        <label>日付</label>
+        <input type="date" name="missed_date" required>
+        <label>出勤時刻</label>
+        <input type="time" name="missed_in" required>
+        <label>退勤時刻</label>
+        <input type="time" name="missed_out" required>
+        <label>シフト開始（任意）</label>
+        <input type="time" name="missed_shift_start">
+        <label>シフト終了（任意）</label>
+        <input type="time" name="missed_shift_end">
+        <button type="submit" class="missed-submit">追加する</button>
+      </form>
+    </div>
+  </div>
 </div>
 <script>
 function updateClock() {
@@ -463,6 +493,13 @@ setInterval(updateClock, 1000);
 updateClock();
 {% if message %}
 setTimeout(() => { window.location.href = window.location.pathname; }, 3000);
+{% endif %}
+function toggleMissed() {
+  const f = document.getElementById('missedForm');
+  f.classList.toggle('open');
+}
+{% if missed_message %}
+document.getElementById('missedForm').classList.add('open');
 {% endif %}
 </script>
 </body>
@@ -1120,6 +1157,49 @@ def punch(staff_id):
             if msg_type != "error":
                 msg_type = "success"
 
+        elif action == "missed":
+            missed_date = request.form.get("missed_date", "").strip()
+            missed_in   = request.form.get("missed_in", "").strip()
+            missed_out  = request.form.get("missed_out", "").strip()
+            m_shift_start = request.form.get("missed_shift_start", "").strip()
+            m_shift_end   = request.form.get("missed_shift_end", "").strip()
+            missed_message = None
+            missed_msg_type = None
+            try:
+                y, mo, d = [int(x) for x in missed_date.split("-")]
+                m_date = datetime(y, mo, d, tzinfo=JST)
+                clock_in_dt  = datetime.strptime(f"{missed_date} {missed_in}",  "%Y-%m-%d %H:%M").replace(tzinfo=JST)
+                clock_out_dt = datetime.strptime(f"{missed_date} {missed_out}", "%Y-%m-%d %H:%M").replace(tzinfo=JST)
+                m_ss = datetime.strptime(f"{missed_date} {m_shift_start}", "%Y-%m-%d %H:%M").replace(tzinfo=JST) if m_shift_start else None
+                m_se = datetime.strptime(f"{missed_date} {m_shift_end}",   "%Y-%m-%d %H:%M").replace(tzinfo=JST) if m_shift_end else None
+                # 出勤行を追加してから退勤を記録
+                row_num, err = record_clock_in_to_sheet(s["name"], clock_in_dt, s["wage"], m_ss, m_se)
+                if row_num:
+                    ok, err2 = record_clock_out_to_sheet(s["name"], clock_in_dt, clock_out_dt, s["wage"], s.get("transport", 0), row_num, m_ss, m_se)
+                    if ok:
+                        missed_message = f"{missed_date} {missed_in}〜{missed_out} を追加しました"
+                        missed_msg_type = "success"
+                    else:
+                        missed_message = f"退勤記録に失敗: {err2}"
+                        missed_msg_type = "error"
+                else:
+                    missed_message = f"出勤記録に失敗: {err}"
+                    missed_msg_type = "error"
+            except Exception as e:
+                missed_message = f"エラー: {e}"
+                missed_msg_type = "error"
+            open_clockin = get_open_clockin(s["name"])
+            return render_template_string(
+                PUNCH_HTML,
+                staff_id=staff_id,
+                name=s["name"],
+                open_clockin=open_clockin,
+                message=None,
+                msg_type=None,
+                missed_message=missed_message,
+                missed_msg_type=missed_msg_type
+            )
+
     # POST後はSheets再読み込みを避け、ボタン状態をアクションから推定
     if message:
         if action == "in":
@@ -1135,7 +1215,9 @@ def punch(staff_id):
         name=s["name"],
         open_clockin=open_clockin,
         message=message,
-        msg_type=msg_type
+        msg_type=msg_type,
+        missed_message=None,
+        missed_msg_type=None
     )
 
 @app.route("/mypage/<staff_id>")

@@ -1332,8 +1332,10 @@ def admin():
         flash_type=flash_type
     )
 
-@app.route("/admin/add_staff", methods=["POST"])
+@app.route("/admin/add_staff", methods=["GET", "POST"])
 def add_staff():
+    if request.method == "GET":
+        return redirect(url_for("admin"))
     if not session.get("admin"):
         return redirect(url_for("admin_login"))
 

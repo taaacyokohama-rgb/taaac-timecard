@@ -29,7 +29,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=24)
 
 JST = timezone(timedelta(hours=9))
-SPREADSHEET_ID = "1zLlshmq5AK1SoSG0Ezc1KhQbarI6g5_0H3lOwSYJOJU"
+SPREADSHEET_ID = "1hWuPrBnueFL1xiAzLTq5ex8FUEq5msA0fPZkBy5owkI"
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
 SERVICE_ACCOUNT_FILE = Path(__file__).parent / "service_account.json"
 STAFF_FILE = Path(__file__).parent / "staff.json"

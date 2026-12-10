@@ -72,20 +72,14 @@ def load_staff():
             try:
                 ws = wb.worksheet(STAFF_SHEET_NAME)
             except gspread.WorksheetNotFound:
-                ws = wb.add_worksheet(title=STAFF_SHEET_NAME, rows=100, cols=4)
+                ws = wb.add_worksheet(title=STAFF_SHEET_NAME, rows=200, cols=4)
                 ws.update([["スタッフID", "名前", "時給", "交通費"]], "A1")
-                ws.format("A1:D1", {
-                    "textFormat": {"bold": True},
-                    "backgroundColor": {"red": 0.2, "green": 0.2, "blue": 0.2},
-                    "horizontalAlignment": "CENTER"
-                })
                 # staff.jsonがあれば初回移行
                 if STAFF_FILE.exists():
                     existing = json.loads(STAFF_FILE.read_text(encoding="utf-8"))
-                    rows = [[sid, s["name"], s["wage"], s.get("transport", 0)] for sid, s in existing.items()]
-                    if rows:
-                        ws.append_rows(rows, value_input_option="USER_ENTERED")
-                return json.loads(STAFF_FILE.read_text(encoding="utf-8")) if STAFF_FILE.exists() else {}
+                    rows_data = [[sid, s["name"], s["wage"], s.get("transport", 0)] for sid, s in existing.items()]
+                    if rows_data:
+                        ws.append_rows(rows_data, value_input_option="USER_ENTERED")
             rows = ws.get_all_values()
             staff = {}
             for row in rows[1:]:

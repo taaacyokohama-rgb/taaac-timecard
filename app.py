@@ -58,12 +58,12 @@ def get_sheets_client():
 # ========== スタッフデータ管理 ==========
 
 STAFF_SHEET_NAME = "スタッフ"
-_staff_cache = {"data": None, "ts": 0}  # メモリキャッシュ（60秒TTL）
+_staff_cache = {"data": None, "ts": 0}  # メモリキャッシュ（600秒TTL）
 _ws_cache = {}  # (staff_name, year, month) -> worksheet
 
 def load_staff():
     import time as _time
-    if _staff_cache["data"] and _time.time() - _staff_cache["ts"] < 60:
+    if _staff_cache["data"] and _time.time() - _staff_cache["ts"] < 600:
         return _staff_cache["data"]
     gc = get_sheets_client()
     if gc:
@@ -1653,8 +1653,8 @@ def summary(year=None, month=None):
     staff = load_staff()
     gc = get_sheets_client()
 
-    # 5分キャッシュ（今月は1分）
-    cache_ttl = 60 if (year == now.year and month == now.month) else 300
+    # 10分キャッシュ（今月は3分）
+    cache_ttl = 180 if (year == now.year and month == now.month) else 600
     cache_key = (year, month)
     cached = _summary_cache.get(cache_key)
     rows_by_staff = {}
